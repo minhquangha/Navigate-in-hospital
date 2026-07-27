@@ -2,9 +2,9 @@
   "version": 3,
   "name": "hospital",
   "createdAt": "2026-07-27T00:42:30.369Z",
-  "updatedAt": "2026-07-27T09:01:36.401Z",
+  "updatedAt": "2026-07-27T14:16:20.066Z",
   "activeBuildingId": 1,
-  "activeFloorId": 2,
+  "activeFloorId": 1,
   "buildings": [
     {
       "id": 1,
@@ -1501,6 +1501,87 @@
       "edgeType": "ELEVATOR",
       "bidirectional": true,
       "id": "e_8e294b7db6ae"
+    },
+    {
+      "from": "A8",
+      "to": "103",
+      "distance": 44.613,
+      "weight": 1,
+      "edgeType": "NORMAL",
+      "bidirectional": true,
+      "id": "e_3df0686cb166"
+    },
+    {
+      "from": "A7",
+      "to": "102",
+      "distance": 44.613,
+      "weight": 1,
+      "edgeType": "NORMAL",
+      "bidirectional": true,
+      "id": "e_d100dd311520"
+    },
+    {
+      "from": "A9",
+      "to": "aaaaa",
+      "distance": 43.174,
+      "weight": 1,
+      "edgeType": "NORMAL",
+      "bidirectional": true,
+      "id": "e_43e186cc5649"
+    },
+    {
+      "from": "A10",
+      "to": "104",
+      "distance": 44.613,
+      "weight": 1,
+      "edgeType": "NORMAL",
+      "bidirectional": true,
+      "id": "e_7e6526a64d0d"
+    },
+    {
+      "from": "A12",
+      "to": "105",
+      "distance": 46.119,
+      "weight": 1,
+      "edgeType": "NORMAL",
+      "bidirectional": true,
+      "id": "e_fd4ea8679cfe"
+    },
+    {
+      "from": "A25",
+      "to": "n_18252ce8eefa",
+      "distance": 138.157,
+      "weight": 1,
+      "edgeType": "NORMAL",
+      "bidirectional": true,
+      "id": "e_4a9f02585c75"
+    },
+    {
+      "from": "n_18252ce8eefa",
+      "to": "n_5bf73072a9a1",
+      "distance": 69.04,
+      "weight": 1,
+      "edgeType": "NORMAL",
+      "bidirectional": true,
+      "id": "e_700b86134f6e"
+    },
+    {
+      "from": "n_5bf73072a9a1",
+      "to": "A16",
+      "distance": 90.666,
+      "weight": 1,
+      "edgeType": "NORMAL",
+      "bidirectional": true,
+      "id": "e_6a8f04d2f906"
+    },
+    {
+      "from": "reception",
+      "to": "A20",
+      "distance": 18.699,
+      "weight": 1,
+      "edgeType": "NORMAL",
+      "bidirectional": true,
+      "id": "e_d1dd52474927"
     }
   ],
   "metadata": {}

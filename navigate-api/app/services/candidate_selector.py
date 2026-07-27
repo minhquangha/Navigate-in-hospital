@@ -13,33 +13,22 @@ class CandidateSelector:
         graph: Graph,
         room_types: list[str]
     ) -> dict[str, list[Node]]:
-
-        result = {}
-
+        rooms_repo = {}
         for room_type in room_types:
-
             rooms = graph.room_type_index.get(room_type, [])
-
             if not rooms:
                 raise ValueError(f"Không có phòng loại {room_type}")
-
-            queue_map = {}
-
-            min_queue = float("inf")
-
-            for room in rooms:
-
-                q = self.queue_service.get_queue(room.id)
-
-                queue_map[room.id] = q
-
-                if q < min_queue:
-                    min_queue = q
-
-            result[room_type] = [
-                room
+            rooms_repo[room_type] = rooms
+        
+        rooms_queues = self.queue_service.get_queues(rooms_repo)
+        results = {}
+        for room_type, rooms in rooms_queues.items():
+            min_queue = min(room[room_id] for room in rooms for room_id in room)
+            results[room_type] = [
+                room_id
                 for room in rooms
-                if queue_map[room.id] == min_queue
+                for room_id in room
+                if room[room_id] == min_queue
             ]
-
-        return result
+            
+        return results
