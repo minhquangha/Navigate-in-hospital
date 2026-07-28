@@ -39,16 +39,16 @@ db = Session()
 # ─────────────────────────────────────────────
 rooms = [
     # ── Infrastructure ──────────────────────────────────────────────────────
-    Room(room_id="Reception", floor=1,    room_type="reception", department="Lễ tân",        current_queue=0),
-    Room(room_id="Hall_F1",   floor=1,    room_type="hall",      department="",               current_queue=0),
-    Room(room_id="Hall_F2",   floor=2,    room_type="hall",      department="",               current_queue=0),
+    Room(room_id="Reception", floor=1,    room_type="reception", department="Lễ tân",   current_queue=0),
+    Room(room_id="Hall_F1",   floor=1,    room_type="hall",      department="",current_queue=0),
+    Room(room_id="Hall_F2",   floor=2,    room_type="hall",      department="",current_queue=0),
     Room(room_id="Stair_case",   floor=2,    room_type="hall",      department="",               current_queue=0)
 
     # ── Tầng 1 — Phòng khám ─────────────────────────────────────────────────
     Room(room_id="101",  floor=1, room_type="administrative",  department="Phòng hồ sơ",   current_queue=5),
     Room(room_id="102",  floor=1, room_type="administrative", department="Phòng hồ sơ", current_queue=7),
     Room(room_id="Technical-1",  floor=1, room_type="technical",  department="Khu vực kỹ thuật",   current_queue=2),
-    Room(room_id="Technical-2",  floor=1, room_type="clinical",  department="Khu vực kỹ thuật",   current_queue=2),
+    Room(room_id="Technical-2",  floor=1, room_type="clinical",  department="Khu vực kỹ thuật",current_queue=2),
     Room(room_id="100",  floor=1, room_type="clinical",  department="Phòng khám",    current_queue=3),
     Room(room_id="103",  floor=1, room_type="clinical",  department="Phòng khám",   current_queue=2),
     Room(room_id="104",  floor=1, room_type="clinical",  department="Phòng khám",   current_queue=2),
