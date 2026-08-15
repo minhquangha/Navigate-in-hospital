@@ -1,81 +1,55 @@
-from app.core.graph_loader import GraphLoader
-from app.services.queue_service import QueueService
-from app.services.candidate_selector import CandidateSelector
-from app.services.combination_generator import CombinationGenerator
-from app.services.planner_service import PlannerService
+import sys
+import os
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+# Add root directory to sys.path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from app.api.routes import router as api_router, get_graph
+
+app = FastAPI(
+    title="Digital Twin Hospital Routing API",
+    description="Backend API adapter wrapping existing hospital routing core.",
+    version="1.0.0"
+)
+
+# CORS middleware for Frontend integration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Static files for floor map images
+data_dir = os.path.join(os.path.dirname(__file__), "app", "data")
+if os.path.exists(data_dir):
+    app.mount("/static", StaticFiles(directory=data_dir), name="static")
+
+# Register API routes
+app.include_router(api_router)
 
 
-def main():
+@app.on_event("startup")
+def startup_event():
+    # Pre-load graph into memory
+    print("Loading graph.json into memory...")
+    get_graph()
+    print("Graph loaded successfully!")
 
-    graph = GraphLoader.load("app/data/graph.json")
 
-    queue_service = QueueService()
-
-    selector = CandidateSelector(queue_service)
-
-    room_types = [
-        "CLINIC"
-    ]
-
-    candidates = selector.select(
-        graph,
-        room_types
-    )
-
-    print("=" * 60)
-    print("Candidates")
-    print("=" * 60)
-
-    for room_type, room_ids in candidates.items():
-        print(f"{room_type}: {room_ids}")
-
-    combinations = CombinationGenerator.generate(candidates)
-
-    print()
-    print("=" * 60)
-    print("Combinations")
-    print("=" * 60)
-
-    for i, combination in enumerate(combinations, start=1):
-        print(f"{i}. {combination}")
-
-    current_node = "A1"  # đổi thành node bắt đầu của bạn
-
-    result = PlannerService.plan(
-        graph=graph,
-        current=current_node,
-        combinations=combinations
-    )
-
-    print()
-    print("=" * 60)
-    print("BEST RESULT")
-    print("=" * 60)
-
-    print("Selected rooms:")
-    print(result.selected_rooms)
-
-    print()
-
-    print("Total cost:")
-    print(result.total_cost)
-
-    print()
-
-    print("Total path:")
-    print(result.total_path)
-
-    print()
-
-    print("Segments")
-
-    for segment in result.segments:
-
-        print("----------------------------------")
-        print(f"{segment.from_room} -> {segment.to_room}")
-        print(f"Cost : {segment.cost}")
-        print(segment.path)
+@app.get("/")
+def read_root():
+    return {
+        "status": "online",
+        "service": "Digital Twin Hospital Routing API",
+        "docs": "/docs"
+    }
 
 
 if __name__ == "__main__":
-    main()
+    uvicorn.run("main:app", host="0.0.0.0", port=8080, reload=True)
