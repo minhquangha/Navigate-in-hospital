@@ -1,217 +1,208 @@
-import React, { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { Search, MapPin, Navigation, Map as MapIcon, X, ZoomIn, ZoomOut, Maximize, Check, ChevronsUpDown, Building2, Edit3, Copy, Eye } from "lucide-react";
+import { 
+  Search, MapPin, Navigation, X, ZoomIn, ZoomOut, Maximize, 
+  Check, ChevronsUpDown, Building2, Plus, Trash2, ArrowRight, Layers,
+  RefreshCw, AlertCircle, Sparkles, CheckCircle2, ChevronRight, Zap, Eye, EyeOff
+} from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import floorplanImg from "@assets/t1_1785397917353.png";
+
+import tang1Img from "../assets/tang1.png";
+import tang2Img from "../assets/tang2.png";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// --------------------------------------------------------
-// MAP DATA
-// --------------------------------------------------------
-const INITIAL_ROOMS = [
-  { id: "Phòng khám 100", name: "Phòng khám 100", bbox: [670, 10, 160, 60] as [number,number,number,number] },
-  { id: "Phòng hồ sơ 101", name: "Phòng hồ sơ 101", bbox: [670, 90, 160, 60] as [number,number,number,number] },
-  { id: "Phòng hồ sơ 102", name: "Phòng hồ sơ 102", bbox: [670, 215, 160, 65] as [number,number,number,number] },
-  { id: "Phòng siêu âm 112", name: "Phòng siêu âm 112", bbox: [10, 10, 110, 60] as [number,number,number,number] },
-  { id: "Phòng X quang 110-111", name: "Phòng X quang 110-111", bbox: [10, 120, 110, 65] as [number,number,number,number] },
-  { id: "Phòng siêu âm 109", name: "Phòng siêu âm 109", bbox: [85, 215, 115, 70] as [number,number,number,number] },
-  { id: "Khu vệ sinh-1", name: "Khu vệ sinh-1", bbox: [10, 320, 110, 75] as [number,number,number,number] },
-  { id: "Lối thoát hiểm-1", name: "Lối thoát hiểm-1", bbox: [10, 435, 100, 45] as [number,number,number,number] },
-  { id: "115 Phòng cấp cứu", name: "115 Phòng cấp cứu", bbox: [10, 540, 110, 60] as [number,number,number,number] },
-  { id: "Cầu thang bộ-1", name: "Cầu thang bộ-1", bbox: [10, 620, 110, 55] as [number,number,number,number] },
-  { id: "Khoa dược", name: "Khoa dược", bbox: [10, 760, 110, 60] as [number,number,number,number] },
-  { id: "Nhà thuốc", name: "Nhà thuốc", bbox: [125, 760, 90, 60] as [number,number,number,number] },
-  { id: "Khu vực kỹ thuật-2", name: "Khu vực kỹ thuật-2", bbox: [670, 345, 150, 65] as [number,number,number,number] },
-  { id: "Lối thoát hiểm-2", name: "Lối thoát hiểm-2", bbox: [660, 435, 110, 45] as [number,number,number,number] },
-  { id: "Nhà vệ sinh-2", name: "Nhà vệ sinh-2", bbox: [840, 435, 110, 80] as [number,number,number,number] },
-  { id: "Thang máy-1", name: "Thang máy-1", bbox: [750, 545, 140, 60] as [number,number,number,number] },
-  { id: "Cầu thang bộ-2", name: "Cầu thang bộ-2", bbox: [670, 625, 140, 55] as [number,number,number,number] },
-  { id: "Quầy lễ tân", name: "Quầy lễ tân", bbox: [610, 740, 80, 80] as [number,number,number,number] },
-  { id: "Khu vực kỹ thuật-1", name: "Khu vực kỹ thuật-1", bbox: [700, 760, 150, 60] as [number,number,number,number] },
-  { id: "Sảnh chờ-1", name: "Sảnh chờ-1", bbox: [380, 10, 120, 60] as [number,number,number,number] },
-  { id: "Khu vực ghế ngồi (trái)", name: "Khu vực ghế ngồi (trái)", bbox: [240, 10, 110, 80] as [number,number,number,number] },
-  { id: "Khu vực ghế ngồi (phải)", name: "Khu vực ghế ngồi (phải)", bbox: [510, 10, 110, 80] as [number,number,number,number] },
-  { id: "Quầy thu ngân", name: "Quầy thu ngân", bbox: [240, 165, 360, 70] as [number,number,number,number] },
-  { id: "Phòng siêu âm 108", name: "Phòng siêu âm 108", bbox: [245, 250, 170, 90] as [number,number,number,number] },
-  { id: "Phòng khám 103", name: "Phòng khám 103", bbox: [420, 250, 180, 90] as [number,number,number,number] },
-  { id: "Phòng siêu âm 107", name: "Phòng siêu âm 107", bbox: [245, 350, 170, 90] as [number,number,number,number] },
-  { id: "Phòng khám 104", name: "Phòng khám 104", bbox: [420, 350, 180, 90] as [number,number,number,number] },
-  { id: "Phòng khám 106", name: "Phòng khám 106", bbox: [245, 450, 170, 90] as [number,number,number,number] },
-  { id: "Phòng khám 105", name: "Phòng khám 105", bbox: [420, 450, 180, 90] as [number,number,number,number] },
-  { id: "Thang máy-3", name: "Thang máy-3", bbox: [245, 550, 100, 70] as [number,number,number,number] },
-  { id: "Thang máy-2", name: "Thang máy-2", bbox: [355, 550, 100, 70] as [number,number,number,number] },
-  { id: "Quầy thông tin", name: "Quầy thông tin", bbox: [460, 550, 120, 70] as [number,number,number,number] },
-  { id: "Khu vực ghế ngồi (dưới)", name: "Khu vực ghế ngồi (dưới)", bbox: [245, 700, 340, 75] as [number,number,number,number] },
-  { id: "Sảnh chính-2", name: "Sảnh chính-2", bbox: [310, 800, 270, 55] as [number,number,number,number] },
-];
+const API_BASE_URL = "http://localhost:8080/api";
 
-const INITIAL_NODES: Record<string, {x: number, y: number}> = {
-  A1:  {x: 220, y: 50},  A2:  {x: 220, y: 115}, A3:  {x: 220, y: 168},
-  A4:  {x: 430, y: 168}, A5:  {x: 640, y: 168},  A6:  {x: 640, y: 240},
-  A7:  {x: 640, y: 295}, A8:  {x: 640, y: 340},  A9:  {x: 640, y: 395},
-  A10: {x: 640, y: 445}, A11: {x: 640, y: 490},  A12: {x: 640, y: 540},
-  A13: {x: 640, y: 575}, A14: {x: 640, y: 655},  A15: {x: 580, y: 605},
-  A16: {x: 555, y: 655}, A17: {x: 510, y: 655},  A18: {x: 430, y: 655},
-  A19: {x: 295, y: 655}, A20: {x: 590, y: 800},  A21: {x: 220, y: 800},
-  A22: {x: 220, y: 760}, A23: {x: 220, y: 720},  A24: {x: 220, y: 675},
-  A25: {x: 220, y: 645}, A26: {x: 220, y: 610},  A27: {x: 220, y: 575},
-  A28: {x: 220, y: 540}, A29: {x: 220, y: 490},  A30: {x: 220, y: 445},
-  A31: {x: 220, y: 395}, A32: {x: 220, y: 340},  A33: {x: 220, y: 295},
-  A34: {x: 220, y: 240}, A35: {x: 175, y: 115},  A36: {x: 175, y: 65},
-};
-
-const EDGES: [string, string][] = [
-  ["A1","A36"],["A36","A35"],["A35","A2"],["A1","A2"],
-  ["A2","A3"],["A3","A4"],["A4","A5"],
-  ["A3","A34"],["A34","A33"],["A33","A32"],["A32","A31"],
-  ["A31","A30"],["A30","A29"],["A29","A28"],["A28","A27"],
-  ["A27","A26"],["A26","A25"],["A25","A24"],["A24","A23"],
-  ["A23","A22"],["A22","A21"],
-  ["A5","A6"],["A6","A7"],["A7","A8"],["A8","A9"],
-  ["A9","A10"],["A10","A11"],["A11","A12"],["A12","A13"],["A13","A14"],
-  ["A14","A15"],["A15","A16"],["A16","A17"],["A18","A19"],
-  ["A19","A25"],["A18","A16"],
-  ["A17","A20"],["A21","A20"],
-];
-
-const ROOM_NODES: Record<string, string[]> = {
-  "Phòng siêu âm 112":       ["A36"],
-  "Phòng X quang 110-111":   ["A2"],
-  "Phòng siêu âm 109":       ["A34"],
-  "Khu vệ sinh-1":           ["A31"],
-  "Lối thoát hiểm-1":        ["A29"],
-  "115 Phòng cấp cứu":       ["A26"],
-  "Cầu thang bộ-1":          ["A24"],
-  "Khoa dược":               [],
-  "Nhà thuốc":               ["A22"],
-  "Khu vực ghế ngồi (trái)": ["A35"],
-  "Sảnh chờ-1":              ["A4"],
-  "Khu vực ghế ngồi (phải)": ["A5"],
-  "Phòng khám 100":          ["A5"],
-  "Phòng hồ sơ 101":         ["A5","A6"],
-  "Quầy thu ngân":           ["A34","A4","A5","A6"],
-  "Phòng hồ sơ 102":         ["A7"],
-  "Phòng siêu âm 108":       ["A32"],
-  "Phòng khám 103":          ["A7","A8"],
-  "Khu vực kỹ thuật-2":      ["A9"],
-  "Phòng siêu âm 107":       ["A30"],
-  "Phòng khám 104":          ["A10"],
-  "Lối thoát hiểm-2":        ["A11"],
-  "Nhà vệ sinh-2":           ["A11"],
-  "Phòng khám 106":          ["A28"],
-  "Phòng khám 105":          ["A12"],
-  "Thang máy-1":             ["A13"],
-  "Thang máy-3":             ["A27"],
-  "Thang máy-2":             ["A18"],
-  "Quầy thông tin":          ["A13"],
-  "Cầu thang bộ-2":          ["A14","A17"],
-  "Khu vực ghế ngồi (dưới)": ["A19","A23"],
-  "Quầy lễ tân":             ["A20"],
-  "Khu vực kỹ thuật-1":      ["A20"],
-  "Sảnh chính-2":            ["A20","A21"],
-};
-
-// --------------------------------------------------------
-// DIJKSTRA
-// --------------------------------------------------------
-function calculateShortestPath(
-  startRoom: string, endRoom: string,
-  rooms: typeof INITIAL_ROOMS,
-  nodes: typeof INITIAL_NODES
-) {
-  if (!startRoom || !endRoom || startRoom === endRoom)
-    return { path: [], distance: 0, error: null };
-
-  const graph: Record<string, Record<string, number>> = {};
-  const addEdge = (u: string, v: string, w: number) => {
-    if (!graph[u]) graph[u] = {};
-    if (!graph[v]) graph[v] = {};
-    graph[u][v] = w; graph[v][u] = w;
-  };
-
-  EDGES.forEach(([u, v]) => {
-    if (nodes[u] && nodes[v])
-      addEdge(u, v, Math.hypot(nodes[u].x - nodes[v].x, nodes[u].y - nodes[v].y));
-  });
-
-  Object.entries(ROOM_NODES).forEach(([roomId, nodeIds]) => {
-    const room = rooms.find(r => r.id === roomId);
-    if (!room) return;
-    const cx = room.bbox[0] + room.bbox[2] / 2;
-    const cy = room.bbox[1] + room.bbox[3] / 2;
-    nodeIds.forEach(nodeId => {
-      if (nodes[nodeId])
-        addEdge(roomId, nodeId, Math.hypot(cx - nodes[nodeId].x, cy - nodes[nodeId].y) * 0.5);
-    });
-  });
-
-  const distances: Record<string, number> = {};
-  const previous: Record<string, string | null> = {};
-  const unvisited = new Set<string>();
-  Object.keys(graph).forEach(n => { distances[n] = Infinity; previous[n] = null; unvisited.add(n); });
-
-  if (!graph[startRoom] || !graph[endRoom])
-    return { path: [], distance: 0, error: "Không tìm thấy đường đi cho phòng này." };
-
-  distances[startRoom] = 0;
-  while (unvisited.size > 0) {
-    let curr: string | null = null, minD = Infinity;
-    for (const n of unvisited) if (distances[n] < minD) { minD = distances[n]; curr = n; }
-    if (curr === null || curr === endRoom) break;
-    unvisited.delete(curr);
-    for (const nb in graph[curr]) {
-      const alt = distances[curr] + graph[curr][nb];
-      if (alt < distances[nb]) { distances[nb] = alt; previous[nb] = curr; }
+const getFloorImageSrc = (floorId: number, imgPath?: string) => {
+  if (floorId === 1) return tang1Img;
+  if (floorId === 2) return tang2Img;
+  if (imgPath) {
+    if (imgPath.startsWith("http://") || imgPath.startsWith("https://")) {
+      return imgPath.includes("?") ? imgPath : `${imgPath}?t=${Date.now()}`;
     }
+    if (imgPath.startsWith("/static/")) return `http://localhost:8080${imgPath}?t=${Date.now()}`;
+    if (imgPath.startsWith("/maps/")) return `${imgPath}?t=${Date.now()}`;
   }
+  return floorId === 2 ? tang2Img : tang1Img;
+};
 
-  if (distances[endRoom] === Infinity)
-    return { path: [], distance: 0, error: "Không tìm thấy đường đi." };
+// --------------------------------------------------------
+// TYPES
+// --------------------------------------------------------
+interface FloorMeta {
+  id: number;
+  name: string;
+  image: string;
+  width: number;
+  height: number;
+}
 
-  const path: string[] = [];
-  let cur: string | null = endRoom;
-  while (cur !== null) { path.unshift(cur); cur = previous[cur]; }
-  return { path, distance: distances[endRoom], error: null };
+interface LocationItem {
+  id: string;
+  label: string;
+  floor: number;
+  type: string;
+  roomType: string;
+  x: number;
+  y: number;
+}
+
+interface DestinationItem {
+  code: string;
+  label: string;
+  count: number;
+  floors: number[];
+}
+
+interface GraphNode {
+  id: string;
+  building: number;
+  floor: number;
+  x: number;
+  y: number;
+  label: string;
+  type: string;
+  roomType: string;
+}
+
+interface GraphEdge {
+  id: string;
+  from: string;
+  to: string;
+  distance: number;
+  edgeType: string;
+  bidirectional: boolean;
+}
+
+interface RouteSegment {
+  fromRoom: string;
+  fromLabel: string;
+  toRoom: string;
+  toLabel: string;
+  cost: number;
+  path: string[];
+  nodes: GraphNode[];
+}
+
+interface FloorTransition {
+  index: number;
+  fromNode: string;
+  fromFloor: number;
+  toNode: string;
+  toFloor: number;
+  type: string;
+}
+
+interface RouteResult {
+  success: boolean;
+  startNodeId: string;
+  startLabel: string;
+  selectedRooms: string[];
+  totalCost: number;
+  totalPath: string[];
+  nodes: GraphNode[];
+  segments: RouteSegment[];
+  touchedFloors: number[];
+  floorTransitions: FloorTransition[];
 }
 
 // --------------------------------------------------------
-// COMBOBOX
+// COMBOBOX COMPONENT
 // --------------------------------------------------------
-function Combobox({ value, onChange, options, placeholder }: {
-  value: string; onChange: (v: string) => void; options: string[]; placeholder: string;
+function SearchableSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled = false
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  options: { id: string; label: string; subtext?: string }[];
+  placeholder: string;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const filtered = useMemo(() =>
-    options.filter(o => o.toLowerCase().includes(search.toLowerCase())), [options, search]);
+
+  const selectedOption = useMemo(
+    () => options.find(o => o.id === value),
+    [options, value]
+  );
+
+  const filtered = useMemo(() => {
+    if (!search.trim()) return options;
+    const lower = search.toLowerCase();
+    return options.filter(
+      o => o.label.toLowerCase().includes(lower) || (o.subtext && o.subtext.toLowerCase().includes(lower))
+    );
+  }, [options, search]);
 
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger asChild>
-        <button className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent/50 transition-colors">
-          <span className="truncate">{value || placeholder}</span>
-          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+        <button
+          disabled={disabled}
+          className={cn(
+            "flex h-11 w-full items-center justify-between rounded-xl border border-input bg-background/80 backdrop-blur-sm px-3.5 py-2 text-sm shadow-sm transition-all duration-200 hover:bg-accent/60 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed",
+            value ? "text-foreground font-medium" : "text-muted-foreground"
+          )}
+        >
+          <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
+          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 ml-2" />
         </button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
-        <PopoverPrimitive.Content sideOffset={4} className="z-50 w-[var(--radix-popover-trigger-width)] rounded-md border bg-popover text-popover-foreground shadow-md outline-none">
+        <PopoverPrimitive.Content
+          sideOffset={6}
+          className="z-50 w-[var(--radix-popover-trigger-width)] rounded-xl border border-border bg-popover/95 backdrop-blur-md text-popover-foreground shadow-xl outline-none animate-in fade-in-80 zoom-in-95 duration-150 overflow-hidden"
+        >
           <div className="flex flex-col">
-            <div className="flex items-center border-b px-3">
-              <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
-              <input className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
-                placeholder="Tìm kiếm..." value={search} onChange={e => setSearch(e.target.value)} />
+            <div className="flex items-center border-b border-border px-3 py-2 bg-muted/30">
+              <Search className="mr-2.5 h-4 w-4 shrink-0 opacity-50" />
+              <input
+                className="flex h-8 w-full rounded-md bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                placeholder="Tìm kiếm..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+              {search && (
+                <button onClick={() => setSearch("")} className="p-1 hover:bg-muted rounded-full">
+                  <X className="h-3.5 w-3.5 opacity-50" />
+                </button>
+              )}
             </div>
-            <div className="max-h-[300px] overflow-y-auto p-1">
-              {filtered.length === 0 && <div className="py-6 text-center text-sm">Không tìm thấy phòng.</div>}
+            <div className="max-h-[260px] overflow-y-auto p-1.5 space-y-0.5">
+              {filtered.length === 0 && (
+                <div className="py-6 text-center text-xs text-muted-foreground">Không tìm thấy kết quả.</div>
+              )}
               {filtered.map(opt => (
-                <div key={opt} className="relative flex cursor-default select-none items-center rounded-sm px-2 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-                  onClick={() => { onChange(opt); setOpen(false); setSearch(""); }}>
-                  <Check className={cn("mr-2 h-4 w-4", value === opt ? "opacity-100 text-primary" : "opacity-0")} />
-                  {opt}
+                <div
+                  key={opt.id}
+                  className={cn(
+                    "relative flex cursor-pointer select-none items-center rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-primary/10 hover:text-primary",
+                    value === opt.id ? "bg-primary/15 font-semibold text-primary" : "text-foreground"
+                  )}
+                  onClick={() => {
+                    onChange(opt.id);
+                    setOpen(false);
+                    setSearch("");
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      "mr-2.5 h-4 w-4 shrink-0",
+                      value === opt.id ? "opacity-100 text-primary" : "opacity-0"
+                    )}
+                  />
+                  <div className="flex flex-col">
+                    <span>{opt.label}</span>
+                    {opt.subtext && <span className="text-[11px] text-muted-foreground font-normal">{opt.subtext}</span>}
+                  </div>
                 </div>
               ))}
             </div>
@@ -226,453 +217,784 @@ function Combobox({ value, onChange, options, placeholder }: {
 // MAIN COMPONENT
 // --------------------------------------------------------
 export default function HospitalMap() {
-  // Navigation state
-  const [startRoom, setStartRoom] = useState("");
-  const [endRoom, setEndRoom] = useState("");
-  const [computedPath, setComputedPath] = useState<{path: string[], distance: number, error: string | null} | null>(null);
+  // Metadata state
+  const [floors, setFloors] = useState<FloorMeta[]>([
+    { id: 1, name: "Tầng 1", image: "/maps/tang1.png", width: 831, height: 726 },
+    { id: 2, name: "Tầng 2", image: "/maps/tang2.png", width: 722, height: 724 }
+  ]);
+  const [locations, setLocations] = useState<LocationItem[]>([]);
+  const [destinationsList, setDestinationsList] = useState<DestinationItem[]>([]);
+  const [loadingMeta, setLoadingMeta] = useState(true);
 
-  // Pan/zoom state
+  // Full Graph Debug State
+  const [showGraph, setShowGraph] = useState<boolean>(false);
+  const [allGraphNodes, setAllGraphNodes] = useState<GraphNode[]>([]);
+  const [allGraphEdges, setAllGraphEdges] = useState<GraphEdge[]>([]);
+
+  // Active Floor Selection
+  const [activeFloor, setActiveFloor] = useState<number>(1);
+
+  // Routing Input State
+  const [startNodeId, setStartNodeId] = useState<string>("");
+  const [selectedDestinations, setSelectedDestinations] = useState<string[]>(["CLINIC"]);
+  
+  // Routing Result & Loading State
+  const [isSearching, setIsSearching] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [routeResult, setRouteResult] = useState<RouteResult | null>(null);
+
+  // Pan / Zoom State
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
 
-  // Edit mode state
-  const [editMode, setEditMode] = useState(false);
-  const [floorOpacity, setFloorOpacity] = useState(0.15);
-  const [rooms, setRooms] = useState(() => {
-    try {
-      const saved = localStorage.getItem('hmap-rooms');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return INITIAL_ROOMS.map(r => ({ ...r, bbox: [...r.bbox] as [number,number,number,number] }));
-  });
-  const [nodes, setNodes] = useState<Record<string, {x: number, y: number}>>(() => {
-    try {
-      const saved = localStorage.getItem('hmap-nodes');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return { ...INITIAL_NODES };
-  });
-  const [copied, setCopied] = useState(false);
-
-  // Persist to localStorage on change
+  // Load API metadata on mount
   useEffect(() => {
-    localStorage.setItem('hmap-rooms', JSON.stringify(rooms));
-  }, [rooms]);
-  useEffect(() => {
-    localStorage.setItem('hmap-nodes', JSON.stringify(nodes));
-  }, [nodes]);
-
-  // Drag state for edit mode
-  const dragRef = useRef<{
-    type: 'room' | 'node' | 'room-resize';
-    id: string;
-    startSvgX: number; startSvgY: number;
-    origX: number; origY: number;
-    origW?: number; origH?: number;
-  } | null>(null);
-
-  const allRoomNames = useMemo(() => rooms.map(r => r.name).sort((a, b) => a.localeCompare(b, 'vi')), [rooms]);
-
-  // Convert client coords to SVG coords
-  const clientToSvg = useCallback((clientX: number, clientY: number) => {
-    if (!svgRef.current) return { x: 0, y: 0 };
-    const pt = svgRef.current.createSVGPoint();
-    pt.x = clientX; pt.y = clientY;
-    const svgP = pt.matrixTransform(svgRef.current.getScreenCTM()!.inverse());
-    return { x: svgP.x, y: svgP.y };
+    setLoadingMeta(true);
+    fetch(`${API_BASE_URL}/maps`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.floors) setFloors(data.floors);
+        if (data.locations) {
+          setLocations(data.locations);
+          const emergency = data.locations.find((l: LocationItem) => l.id === "115" || l.roomType === "EMERGENCY");
+          if (emergency) {
+            setStartNodeId(emergency.id);
+          } else if (data.locations.length > 0) {
+            setStartNodeId(data.locations[0].id);
+          }
+        }
+        if (data.destinations) setDestinationsList(data.destinations);
+      })
+      .catch(err => {
+        console.error("Lỗi kết nối API /api/maps:", err);
+        setErrorMessage("Không thể kết nối tới Routing Server. Vui lòng kiểm tra backend API.");
+      })
+      .finally(() => setLoadingMeta(false));
   }, []);
 
-  // Use window-level listeners so drag never breaks when cursor leaves SVG
+  // Fetch full graph for internal debug mode when showGraph is toggled
   useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      if (!dragRef.current) return;
-      const svgPos = clientToSvg(e.clientX, e.clientY);
-      const dx = svgPos.x - dragRef.current.startSvgX;
-      const dy = svgPos.y - dragRef.current.startSvgY;
-      const { type, id, origX, origY, origW, origH } = dragRef.current;
-      if (type === 'room') {
-        setRooms(prev => prev.map(r => r.id === id
-          ? { ...r, bbox: [Math.round(origX + dx), Math.round(origY + dy), r.bbox[2], r.bbox[3]] as [number,number,number,number] }
-          : r));
-      } else if (type === 'room-resize') {
-        setRooms(prev => prev.map(r => r.id === id
-          ? { ...r, bbox: [r.bbox[0], r.bbox[1], Math.max(20, Math.round(origW! + dx)), Math.max(20, Math.round(origH! + dy))] as [number,number,number,number] }
-          : r));
-      } else if (type === 'node') {
-        setNodes(prev => ({ ...prev, [id]: { x: Math.round(origX + dx), y: Math.round(origY + dy) } }));
-      }
-    };
-    const onUp = () => { dragRef.current = null; };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    return () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
-  }, [clientToSvg]);
+    if (showGraph && allGraphNodes.length === 0) {
+      fetch(`${API_BASE_URL}/graph`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.nodes) setAllGraphNodes(data.nodes);
+          if (data.edges) setAllGraphEdges(data.edges);
+        })
+        .catch(err => console.error("Lỗi khi tải full graph debug:", err));
+    }
+  }, [showGraph, allGraphNodes.length]);
 
-  const handleRoomPointerDown = useCallback((e: React.PointerEvent, roomId: string) => {
-    if (!editMode) return;
-    e.stopPropagation(); e.preventDefault();
-    const svgPos = clientToSvg(e.clientX, e.clientY);
-    const room = rooms.find(r => r.id === roomId)!;
-    dragRef.current = { type: 'room', id: roomId, startSvgX: svgPos.x, startSvgY: svgPos.y, origX: room.bbox[0], origY: room.bbox[1] };
-  }, [editMode, rooms, clientToSvg]);
+  // Fast node lookup dictionary
+  const fullNodeMap = useMemo(() => {
+    const map = new Map<string, GraphNode>();
+    allGraphNodes.forEach(n => map.set(n.id, n));
+    return map;
+  }, [allGraphNodes]);
 
-  const handleResizePointerDown = useCallback((e: React.PointerEvent, roomId: string) => {
-    if (!editMode) return;
-    e.stopPropagation(); e.preventDefault();
-    const svgPos = clientToSvg(e.clientX, e.clientY);
-    const room = rooms.find(r => r.id === roomId)!;
-    dragRef.current = { type: 'room-resize', id: roomId, startSvgX: svgPos.x, startSvgY: svgPos.y, origX: room.bbox[0], origY: room.bbox[1], origW: room.bbox[2], origH: room.bbox[3] };
-  }, [editMode, rooms, clientToSvg]);
+  // Location select options
+  const locationOptions = useMemo(() => {
+    return locations.map(loc => ({
+      id: loc.id,
+      label: loc.label || loc.id,
+      subtext: `Tầng ${loc.floor} ${loc.type ? `• ${loc.type}` : ""}`
+    }));
+  }, [locations]);
 
-  const handleNodePointerDown = useCallback((e: React.PointerEvent, nodeId: string) => {
-    if (!editMode) return;
-    e.stopPropagation(); e.preventDefault();
-    const svgPos = clientToSvg(e.clientX, e.clientY);
-    const node = nodes[nodeId];
-    dragRef.current = { type: 'node', id: nodeId, startSvgX: svgPos.x, startSvgY: svgPos.y, origX: node.x, origY: node.y };
-  }, [editMode, nodes, clientToSvg]);
+  // Destination type options
+  const destinationOptions = useMemo(() => {
+    return destinationsList.map(dest => ({
+      id: dest.code,
+      label: dest.label,
+      subtext: `${dest.count} phòng khả dụng`
+    }));
+  }, [destinationsList]);
 
-  // Copy JSON to clipboard
-  const handleCopyJson = useCallback(() => {
-    const roomsJson = rooms.map(r => `  { id: "${r.id}", name: "${r.name}", bbox: [${r.bbox.join(', ')}] }`).join(',\n');
-    const nodesJson = Object.entries(nodes).map(([k, v]) => `  ${k}: {x: ${v.x}, y: ${v.y}}`).join(',\n');
-    const output = `const ROOMS = [\n${roomsJson}\n];\n\nconst NODES = {\n${nodesJson}\n};`;
-    navigator.clipboard.writeText(output).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  // Add destination slot
+  const handleAddDestination = () => {
+    const unused = destinationsList.find(d => !selectedDestinations.includes(d.code));
+    if (unused) {
+      setSelectedDestinations(prev => [...prev, unused.code]);
+    } else if (destinationsList.length > 0) {
+      setSelectedDestinations(prev => [...prev, destinationsList[0].code]);
+    }
+  };
+
+  // Remove destination slot
+  const handleRemoveDestination = (index: number) => {
+    setSelectedDestinations(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Update destination slot
+  const handleUpdateDestination = (index: number, newCode: string) => {
+    setSelectedDestinations(prev => {
+      const updated = [...prev];
+      updated[index] = newCode;
+      return updated;
     });
-  }, [rooms, nodes]);
+  };
 
-  const handleReset = useCallback(() => {
-    if (!confirm('Đặt lại về dữ liệu gốc?')) return;
-    localStorage.removeItem('hmap-rooms');
-    localStorage.removeItem('hmap-nodes');
-    setRooms(INITIAL_ROOMS.map(r => ({ ...r, bbox: [...r.bbox] as [number,number,number,number] })));
-    setNodes({ ...INITIAL_NODES });
-  }, []);
+  // Handle Find Route API call
+  const handleFindRoute = async () => {
+    if (!startNodeId) {
+      setErrorMessage("Vui lòng chọn vị trí hiện tại của bạn.");
+      return;
+    }
+    if (selectedDestinations.length === 0) {
+      setErrorMessage("Vui lòng thêm ít nhất một phòng cần đến.");
+      return;
+    }
 
-  // Pan events (only when not in edit mode)
+    setIsSearching(true);
+    setErrorMessage(null);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/routing`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          startNodeId,
+          destinations: selectedDestinations
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Không thể tìm đường đi phù hợp.");
+      }
+
+      setRouteResult(data);
+      
+      // Auto-switch to floor of start node or first touched floor
+      if (data.nodes && data.nodes.length > 0) {
+        const startNode = data.nodes[0];
+        setActiveFloor(startNode.floor);
+      }
+      setTransform({ x: 0, y: 0, scale: 1 });
+    } catch (err: any) {
+      console.error("Routing error:", err);
+      setErrorMessage(err.message || "Không tìm thấy đường đi phù hợp.");
+      setRouteResult(null);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  // Reset route and return map to clean initial state
+  const handleResetRoute = () => {
+    setRouteResult(null);
+    setErrorMessage(null);
+    setTransform({ x: 0, y: 0, scale: 1 });
+  };
+
+  // Pan controls
   const handlePanPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (editMode) return;
     setIsPanning(true);
     e.currentTarget.setPointerCapture(e.pointerId);
     setPanStart({ x: e.clientX - transform.x, y: e.clientY - transform.y });
   };
+
   const handlePanPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (editMode || !isPanning) return;
+    if (!isPanning) return;
     setTransform(prev => ({ ...prev, x: e.clientX - panStart.x, y: e.clientY - panStart.y }));
   };
+
   const handlePanPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     setIsPanning(false);
     e.currentTarget.releasePointerCapture(e.pointerId);
   };
+
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    const newScale = Math.min(Math.max(0.3, transform.scale * (1 + -e.deltaY * 0.002)), 4);
+    const newScale = Math.min(Math.max(0.4, transform.scale * (1 + -e.deltaY * 0.002)), 4);
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
-      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
       const dx = (mx - transform.x) * (newScale / transform.scale - 1);
       const dy = (my - transform.y) * (newScale / transform.scale - 1);
       setTransform(t => ({ x: t.x - dx, y: t.y - dy, scale: newScale }));
     }
   };
 
-  const handleFindRoute = () => {
-    if (startRoom && endRoom)
-      setComputedPath(calculateShortestPath(startRoom, endRoom, rooms, nodes));
-  };
-  const handleClear = () => {
-    setStartRoom(""); setEndRoom(""); setComputedPath(null);
-    setTransform({ x: 0, y: 0, scale: 1 });
-  };
+  // Get current active floor details
+  const currentFloorMeta = useMemo(() => {
+    return floors.find(f => f.id === activeFloor) || floors[0];
+  }, [floors, activeFloor]);
 
-  const shortestPath = computedPath?.path || [];
+  // Filter full graph debug nodes & edges for active floor
+  const debugActiveFloorNodes = useMemo(() => {
+    return allGraphNodes.filter(n => n.floor === activeFloor);
+  }, [allGraphNodes, activeFloor]);
 
-  // Sảnh chờ-1 special stub
-  const s1U = shortestPath.indexOf("Sảnh chờ-1");
-  const s1V = shortestPath.indexOf("A4");
-  const s1Path = s1U !== -1 && s1V !== -1 && Math.abs(s1U - s1V) === 1;
+  const debugActiveFloorEdges = useMemo(() => {
+    return allGraphEdges.filter(e => {
+      const u = fullNodeMap.get(e.from);
+      const v = fullNodeMap.get(e.to);
+      return u && v && u.floor === activeFloor && v.floor === activeFloor;
+    });
+  }, [allGraphEdges, fullNodeMap, activeFloor]);
+
+  // Map route node objects by ID for fast coordinate lookup
+  const routeNodeMap = useMemo(() => {
+    const map = new Map<string, GraphNode>();
+    if (routeResult && routeResult.nodes) {
+      routeResult.nodes.forEach(n => map.set(n.id, n));
+    }
+    return map;
+  }, [routeResult]);
+
+  // Group totalPath into continuous polylines per floor section to render smooth, unbroken animated lines
+  const activeFloorPolylines = useMemo(() => {
+    if (!routeResult || !routeResult.totalPath || routeResult.totalPath.length < 2) return [];
+
+    const polylines: { points: string; nodes: GraphNode[] }[] = [];
+    const path = routeResult.totalPath;
+    let currentGroup: GraphNode[] = [];
+
+    for (let i = 0; i < path.length; i++) {
+      const u = routeNodeMap.get(path[i]);
+      if (u && u.floor === activeFloor) {
+        currentGroup.push(u);
+      } else {
+        if (currentGroup.length >= 2) {
+          polylines.push({
+            points: currentGroup.map(n => `${n.x},${n.y}`).join(" "),
+            nodes: [...currentGroup]
+          });
+        }
+        currentGroup = [];
+      }
+    }
+    if (currentGroup.length >= 2) {
+      polylines.push({
+        points: currentGroup.map(n => `${n.x},${n.y}`).join(" "),
+        nodes: [...currentGroup]
+      });
+    }
+
+    return polylines;
+  }, [routeResult, routeNodeMap, activeFloor]);
+
+  // Filter route nodes to display on active floor
+  const activeFloorRouteNodes = useMemo(() => {
+    if (!routeResult || !routeResult.nodes) return [];
+    return routeResult.nodes.filter(n => n.floor === activeFloor);
+  }, [routeResult, activeFloor]);
 
   return (
     <div className="h-[100dvh] w-full flex flex-col md:flex-row overflow-hidden bg-background font-sans text-foreground">
-
-      {/* LEFT PANEL: SVG MAP */}
-      <div
-        className={cn("flex-1 relative overflow-hidden bg-[#fafafa] dark:bg-[#0a0a0a]", !editMode && "cursor-grab active:cursor-grabbing")}
-        ref={containerRef}
-        onPointerDown={handlePanPointerDown}
-        onPointerMove={handlePanPointerMove}
-        onPointerUp={handlePanPointerUp}
-        onPointerLeave={handlePanPointerUp}
-        onWheel={handleWheel}
-        style={{ touchAction: 'none' }}
-      >
-        <div className="w-full h-full origin-top-left will-change-transform"
-          style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}>
-          <svg ref={svgRef} viewBox="0 0 1000 870" width="1000" height="870" className="max-w-none block">
-            <image href={floorplanImg} width="1000" height="870" opacity={floorOpacity} className="pointer-events-none" />
-
-            {/* Corridor edges */}
-            <g>
-              {EDGES.map(([u, v]) => {
-                const pu = shortestPath.indexOf(u), pv = shortestPath.indexOf(v);
-                const isPath = pu !== -1 && pv !== -1 && Math.abs(pu - pv) === 1;
-                const au = isPath && pu > pv ? v : u, av = isPath && pu > pv ? u : v;
-                return (
-                  <line key={`${u}-${v}`}
-                    x1={nodes[au]?.x} y1={nodes[au]?.y} x2={nodes[av]?.x} y2={nodes[av]?.y}
-                    stroke={isPath ? "#facc15" : "#22c55e"} strokeWidth={isPath ? 5 : 4}
-                    strokeDasharray={isPath ? "10" : "none"}
-                    className={cn(isPath ? "path-pulse" : "opacity-30")} strokeLinecap="round" />
-                );
-              })}
-            </g>
-
-            {/* Sảnh chờ-1 stub */}
-            <line x1={nodes.A4?.x} y1={70} x2={nodes.A4?.x} y2={nodes.A4?.y}
-              stroke={s1Path ? "#facc15" : "#22c55e"} strokeWidth={s1Path ? 5 : 4}
-              strokeDasharray={s1Path ? "10" : "none"}
-              className={cn(s1Path ? "path-pulse" : "opacity-30")} strokeLinecap="round" />
-
-            {/* Room-to-node connections */}
-            <g>
-              {Object.entries(ROOM_NODES).flatMap(([roomId, nodeIds]) =>
-                nodeIds.map(nodeId => {
-                  if (roomId === "Sảnh chờ-1" && nodeId === "A4") return null;
-                  const room = rooms.find(r => r.id === roomId);
-                  if (!room || !nodes[nodeId]) return null;
-                  const cx = room.bbox[0] + room.bbox[2] / 2, cy = room.bbox[1] + room.bbox[3] / 2;
-                  const pr = shortestPath.indexOf(roomId), pn = shortestPath.indexOf(nodeId);
-                  const isPath = pr !== -1 && pn !== -1 && Math.abs(pr - pn) === 1;
-                  const rev = isPath && pr > pn;
-                  return (
-                    <line key={`${roomId}-${nodeId}`}
-                      x1={rev ? nodes[nodeId].x : cx} y1={rev ? nodes[nodeId].y : cy}
-                      x2={rev ? cx : nodes[nodeId].x} y2={rev ? cy : nodes[nodeId].y}
-                      stroke={isPath ? "#facc15" : "#22c55e"} strokeWidth={isPath ? 5 : 2}
-                      strokeDasharray={isPath ? "10" : "none"}
-                      className={cn(isPath ? "path-pulse" : "opacity-20")} strokeLinecap="round" />
-                  );
-                })
-              )}
-            </g>
-
-            {/* Rooms */}
-            <g>
-              {rooms.map(({ id, name, bbox: [x, y, w, h] }) => {
-                const isStart = startRoom === id, isEnd = endRoom === id;
-                const isInPath = shortestPath.includes(id);
-                return (
-                  <g key={id} style={editMode ? { cursor: 'move' } : {}}>
-                    <rect x={x} y={y} width={w} height={h} rx={6}
-                      className={cn("stroke-border transition-colors duration-300",
-                        isStart ? "fill-primary/20 stroke-primary/50" :
-                        isEnd ? "fill-destructive/20 stroke-destructive/50" :
-                        isInPath ? "fill-yellow-500/10 stroke-yellow-500/50" :
-                        "fill-card/90 hover:fill-accent"
-                      )}
-                      onPointerDown={editMode ? e => handleRoomPointerDown(e, id) : undefined}
-                    />
-                    <text x={x + w/2} y={y + h/2} textAnchor="middle" dominantBaseline="middle"
-                      className={cn("text-[10px] pointer-events-none",
-                        (isStart || isEnd) ? "fill-foreground font-bold" : "fill-foreground/80 font-medium"
-                      )}>
-                      {name}
-                    </text>
-                    {/* Resize handle (bottom-right corner) */}
-                    {editMode && (
-                      <rect x={x + w - 8} y={y + h - 8} width={10} height={10} rx={2}
-                        fill="#3b82f6" opacity={0.8} style={{ cursor: 'se-resize' }}
-                        onPointerDown={e => handleResizePointerDown(e, id)} />
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-
-            {/* Nodes */}
-            <g>
-              {Object.entries(nodes).map(([id, pos]) => {
-                const isPath = shortestPath.includes(id);
-                return (
-                  <g key={id} className="group">
-                    <circle cx={pos.x} cy={pos.y} r={editMode ? 7 : (isPath ? 5 : 3)}
-                      fill={isPath ? "#facc15" : (editMode ? "#f97316" : "white")}
-                      stroke={isPath ? "#ca8a04" : (editMode ? "#ea580c" : "#22c55e")}
-                      strokeWidth={1.5} className="transition-all"
-                      style={editMode ? { cursor: 'move' } : {}}
-                      onPointerDown={editMode ? e => handleNodePointerDown(e, id) : undefined}
-                    />
-                    <text x={pos.x} y={pos.y - 10} fontSize="9" textAnchor="middle"
-                      className={cn("fill-foreground font-bold pointer-events-none", editMode ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
-                      {id}
-                    </text>
-                  </g>
-                );
-              })}
-            </g>
-
-            {/* Start/End markers */}
-            {computedPath && [
-              { room: startRoom, cls: "fill-primary/20", dot: "fill-primary" },
-              { room: endRoom,   cls: "fill-destructive/20", dot: "fill-destructive" },
-            ].map(({ room, cls, dot }) => {
-              const r = rooms.find(r => r.id === room);
-              if (!r) return null;
-              const cx = r.bbox[0] + r.bbox[2]/2, cy = r.bbox[1] + r.bbox[3]/2;
+      
+      {/* LEFT MAIN PANEL: MAP CANVAS */}
+      <div className="flex-1 relative flex flex-col overflow-hidden bg-slate-950 select-none">
+        
+        {/* FLOOR SWITCHER BAR & DEBUG TOGGLE */}
+        <div className="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-3 bg-slate-900/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-slate-700/60 shadow-xl">
+          <div className="flex items-center gap-2 pr-3 border-r border-slate-700">
+            <Building2 className="w-5 h-5 text-sky-400" />
+            <span className="text-sm font-bold text-slate-100 tracking-wide">BỆNH VIỆN</span>
+          </div>
+          
+          <div className="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/50">
+            {floors.map(f => {
+              const hasRouteOnFloor = routeResult?.touchedFloors?.includes(f.id);
               return (
-                <g key={room}>
-                  <circle cx={cx} cy={cy} r={28} className={cn(cls, "animate-pulse pointer-events-none")} />
-                  <circle cx={cx} cy={cy} r={6} className={cn(dot, "pointer-events-none")} />
-                  <circle cx={cx} cy={cy} r={2} className="fill-white pointer-events-none" />
-                </g>
+                <button
+                  key={f.id}
+                  onClick={() => setActiveFloor(f.id)}
+                  className={cn(
+                    "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200",
+                    activeFloor === f.id
+                      ? "bg-sky-500 text-white shadow-md shadow-sky-500/20"
+                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
+                  )}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  {f.name}
+                  {hasRouteOnFloor && (
+                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                  )}
+                </button>
               );
             })}
-          </svg>
+          </div>
+
+          {/* SHOW GRAPH DEBUG TOGGLE */}
+          <button
+            onClick={() => setShowGraph(prev => !prev)}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shadow-sm",
+              showGraph
+                ? "bg-amber-500 text-slate-950 border-amber-400 shadow-amber-500/30"
+                : "bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700"
+            )}
+            title="Bật/Tắt chế độ kiểm tra toàn bộ Graph (Debug Mode)"
+          >
+            {showGraph ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+            {showGraph ? "Graph Debug: ON" : "Show Graph"}
+          </button>
         </div>
 
-        {/* Map controls */}
-        <div className="absolute top-4 right-4 flex flex-col gap-1 bg-card/90 backdrop-blur-sm p-1 rounded-lg shadow-sm border border-border z-10">
-          <button onClick={() => setTransform(t => ({...t, scale: t.scale * 1.2}))} className="p-2 hover:bg-accent rounded-md text-foreground transition-colors" title="Phóng to"><ZoomIn className="w-5 h-5" /></button>
-          <button onClick={() => setTransform(t => ({...t, scale: t.scale / 1.2}))} className="p-2 hover:bg-accent rounded-md text-foreground transition-colors" title="Thu nhỏ"><ZoomOut className="w-5 h-5" /></button>
-          <div className="h-px w-full bg-border my-1" />
-          <button onClick={() => setTransform({ x: 0, y: 0, scale: 1 })} className="p-2 hover:bg-accent rounded-md text-foreground transition-colors" title="Khôi phục"><Maximize className="w-5 h-5" /></button>
+        {/* MAP PAN & ZOOM CONTAINER */}
+        <div
+          className="flex-1 relative overflow-hidden cursor-grab active:cursor-grabbing flex items-center justify-center"
+          ref={containerRef}
+          onPointerDown={handlePanPointerDown}
+          onPointerMove={handlePanPointerMove}
+          onPointerUp={handlePanPointerUp}
+          onPointerLeave={handlePanPointerUp}
+          onWheel={handleWheel}
+          style={{ touchAction: "none" }}
+        >
+          <div
+            className="origin-center transition-transform duration-75 will-change-transform flex items-center justify-center"
+            style={{
+              transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`
+            }}
+          >
+            {/* EXACT ASPECT RATIO CONTAINER MATCHING MAP DIMENSIONS */}
+            <div
+              className="relative shadow-2xl rounded-lg overflow-hidden bg-slate-900 border border-slate-800"
+              style={{
+                width: `${currentFloorMeta.width}px`,
+                height: `${currentFloorMeta.height}px`
+              }}
+            >
+              {/* ORIGINAL UNTOUCHED MAP EDITOR EXPORT IMAGE */}
+              <img
+                src={getFloorImageSrc(activeFloor, currentFloorMeta.image)}
+                alt={currentFloorMeta.name}
+                width={currentFloorMeta.width}
+                height={currentFloorMeta.height}
+                className="block max-w-none pointer-events-none opacity-90 transition-opacity duration-300"
+              />
+
+              {/* SVG OVERLAY - STACKED EXACTLY ON TOP OF IMAGE */}
+              <svg
+                viewBox={`0 0 ${currentFloorMeta.width} ${currentFloorMeta.height}`}
+                width={currentFloorMeta.width}
+                height={currentFloorMeta.height}
+                className="absolute inset-0 pointer-events-none z-10"
+              >
+                <defs>
+                  <linearGradient id="routeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#f59e0b" />
+                    <stop offset="50%" stopColor="#ef4444" />
+                    <stop offset="100%" stopColor="#ec4899" />
+                  </linearGradient>
+                  <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                  </filter>
+                </defs>
+
+                {/* 1. FULL GRAPH DEBUG MODE (SHOW ALL NODES & EDGES FROM GRAPH.JSON) */}
+                {showGraph && (
+                  <g className="opacity-80">
+                    {/* Render ALL graph edges for active floor */}
+                    {debugActiveFloorEdges.map(e => {
+                      const u = fullNodeMap.get(e.from);
+                      const v = fullNodeMap.get(e.to);
+                      if (!u || !v) return null;
+                      return (
+                        <line
+                          key={`debug-edge-${e.id}`}
+                          x1={u.x}
+                          y1={u.y}
+                          x2={v.x}
+                          y2={v.y}
+                          stroke="#38bdf8"
+                          strokeWidth="2"
+                          strokeDasharray="4 2"
+                        />
+                      );
+                    })}
+
+                    {/* Render ALL graph nodes for active floor */}
+                    {debugActiveFloorNodes.map(n => (
+                      <g key={`debug-node-${n.id}`}>
+                        <circle
+                          cx={n.x}
+                          cy={n.y}
+                          r="4"
+                          fill="#38bdf8"
+                          stroke="#0284c7"
+                          strokeWidth="1.5"
+                        />
+                        <text
+                          x={n.x}
+                          y={n.y - 6}
+                          fill="#f0f9ff"
+                          fontSize="9"
+                          fontWeight="bold"
+                          textAnchor="middle"
+                          className="drop-shadow"
+                        >
+                          {n.id}
+                        </text>
+                      </g>
+                    ))}
+                  </g>
+                )}
+
+                {/* 2. ROUTE LINES FOR ACTIVE FLOOR (STRICT CONTINUOUS GRAPH-EDGE POLYLINE) */}
+                {routeResult && activeFloorPolylines.map((poly, idx) => (
+                  <g key={`route-polyline-${idx}`}>
+                    {/* Thick glow background line */}
+                    <polyline
+                      points={poly.points}
+                      fill="none"
+                      stroke="#fbbf24"
+                      strokeWidth="10"
+                      strokeOpacity="0.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      filter="url(#glow)"
+                    />
+                    {/* Continuous animated dashed path line */}
+                    <polyline
+                      points={poly.points}
+                      fill="none"
+                      stroke="url(#routeGradient)"
+                      strokeWidth="6"
+                      strokeDasharray="12 8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="path-pulse"
+                    />
+                  </g>
+                ))}
+
+                {/* 3. ROUTE NODE MARKERS FOR ACTIVE FLOOR */}
+                {routeResult && activeFloorRouteNodes.map((n) => {
+                  const isStart = n.id === routeResult.startNodeId;
+                  const isSelectedDest = routeResult.selectedRooms.includes(n.id);
+                  const isElevatorOrStair = n.type === "ELEVATOR" || n.type === "STAIR";
+
+                  if (isStart) {
+                    return (
+                      <g key={`marker-${n.id}`} className="pointer-events-auto">
+                        <circle cx={n.x} cy={n.y} r="22" fill="#22c55e" fillOpacity="0.25" className="animate-ping" />
+                        <circle cx={n.x} cy={n.y} r="14" fill="#22c55e" stroke="#ffffff" strokeWidth="3" />
+                        <circle cx={n.x} cy={n.y} r="5" fill="#ffffff" />
+                        <rect x={n.x - 45} y={n.y - 36} width="90" height="20" rx="6" fill="#15803d" />
+                        <text x={n.x} y={n.y - 23} fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle">
+                          VỊ TRÍ HIỆN TẠI
+                        </text>
+                      </g>
+                    );
+                  }
+
+                  if (isSelectedDest) {
+                    return (
+                      <g key={`marker-${n.id}`} className="pointer-events-auto">
+                        <circle cx={n.x} cy={n.y} r="20" fill="#ef4444" fillOpacity="0.3" className="animate-pulse" />
+                        <circle cx={n.x} cy={n.y} r="12" fill="#ef4444" stroke="#ffffff" strokeWidth="3" />
+                        <circle cx={n.x} cy={n.y} r="4" fill="#ffffff" />
+                        <rect x={n.x - 50} y={n.y - 36} width="100" height="22" rx="6" fill="#b91c1c" />
+                        <text x={n.x} y={n.y - 21} fill="#ffffff" fontSize="11" fontWeight="bold" textAnchor="middle">
+                          {n.label || n.id}
+                        </text>
+                      </g>
+                    );
+                  }
+
+                  if (isElevatorOrStair) {
+                    return (
+                      <g key={`marker-${n.id}`} className="pointer-events-auto">
+                        <circle cx={n.x} cy={n.y} r="10" fill="#8b5cf6" stroke="#ffffff" strokeWidth="2.5" />
+                        <text x={n.x} y={n.y + 18} fill="#ddd6fe" fontSize="9" fontWeight="bold" textAnchor="middle">
+                          {n.type === "ELEVATOR" ? "Thang máy" : "Cầu thang"}
+                        </text>
+                      </g>
+                    );
+                  }
+
+                  // Intermediate route node
+                  return (
+                    <circle
+                      key={`marker-${n.id}`}
+                      cx={n.x}
+                      cy={n.y}
+                      r="4.5"
+                      fill="#fbbf24"
+                      stroke="#78350f"
+                      strokeWidth="1.5"
+                    />
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
         </div>
 
-        {/* Edit mode toolbar */}
-        {editMode && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-card/95 backdrop-blur-sm px-4 py-2 rounded-full shadow-lg border border-border z-10">
-            <span className="text-xs text-muted-foreground mr-1">Nền:</span>
-            <input type="range" min={0.05} max={1} step={0.05} value={floorOpacity}
-              onChange={e => setFloorOpacity(Number(e.target.value))} className="w-24 accent-primary" />
-            <div className="w-px h-5 bg-border mx-1" />
-            <button onClick={handleCopyJson}
-              className={cn("flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-medium transition-colors",
-                copied ? "bg-green-500 text-white" : "bg-primary text-primary-foreground hover:bg-primary/90")}>
-              <Copy className="w-3.5 h-3.5" />
-              {copied ? "Đã copy!" : "Copy JSON"}
-            </button>
-            <button onClick={handleReset}
-              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-medium border border-border bg-background text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors">
-              <X className="w-3.5 h-3.5" /> Reset
+        {/* MAP CONTROLS OVERLAY */}
+        <div className="absolute top-4 right-4 z-20 flex flex-col gap-1.5 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/60 shadow-xl">
+          <button
+            onClick={() => setTransform(t => ({ ...t, scale: t.scale * 1.25 }))}
+            className="p-2.5 hover:bg-slate-800 rounded-xl text-slate-200 transition-colors"
+            title="Phóng to"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setTransform(t => ({ ...t, scale: t.scale / 1.25 }))}
+            className="p-2.5 hover:bg-slate-800 rounded-xl text-slate-200 transition-colors"
+            title="Thu nhỏ"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </button>
+          <div className="h-px w-full bg-slate-800 my-0.5" />
+          <button
+            onClick={() => setTransform({ x: 0, y: 0, scale: 1 })}
+            className="p-2.5 hover:bg-slate-800 rounded-xl text-slate-200 transition-colors"
+            title="Đặt lại góc nhìn"
+          >
+            <Maximize className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* FLOOR TRANSITION NOTIFICATION BANNER */}
+        {routeResult && routeResult.floorTransitions && routeResult.floorTransitions.length > 0 && (
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 bg-slate-900/95 backdrop-blur-md px-5 py-3 rounded-2xl border border-indigo-500/40 shadow-2xl flex items-center gap-4 text-xs">
+            <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+              <Zap className="w-4 h-4 animate-bounce" />
+            </div>
+            <div>
+              <p className="font-bold text-slate-100 flex items-center gap-1.5">
+                Lộ trình di chuyển liên tầng!
+              </p>
+              <p className="text-slate-400 mt-0.5">
+                {routeResult.floorTransitions.map((t, idx) => (
+                  <span key={idx} className="mr-2">
+                    Đi {t.type === "ELEVATOR" ? "Thang máy" : "Cầu thang bộ"} ({t.fromNode} ➔ {t.toNode}) để lên Tầng {t.toFloor}
+                  </span>
+                ))}
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                const targetFloor = activeFloor === 1 ? 2 : 1;
+                setActiveFloor(targetFloor);
+              }}
+              className="ml-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-3 py-1.5 rounded-xl transition-all shadow-md shadow-indigo-600/30 flex items-center gap-1"
+            >
+              Chuyển Tầng {activeFloor === 1 ? 2 : 1} <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
       </div>
 
-      {/* RIGHT PANEL */}
-      <div className="h-[50dvh] md:h-[100dvh] w-full md:w-[420px] bg-card border-t md:border-t-0 md:border-l border-border flex flex-col z-20 shadow-2xl md:shadow-[-4px_0_24px_rgba(0,0,0,0.05)] shrink-0">
-
-        {/* Header */}
-        <div className="p-6 border-b border-border bg-card">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="bg-primary/10 p-2.5 rounded-xl border border-primary/20">
-                <MapIcon className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold tracking-tight text-foreground">Bản đồ Bệnh viện</h1>
-                <p className="text-sm text-muted-foreground mt-0.5">Tìm đường đi giữa các phòng</p>
-              </div>
+      {/* RIGHT SIDEBAR: NAVIGATION INPUTS & RESULTS */}
+      <div className="h-[50dvh] md:h-[100dvh] w-full md:w-[440px] bg-card border-t md:border-t-0 md:border-l border-border flex flex-col z-20 shadow-2xl shrink-0">
+        
+        {/* HEADER */}
+        <div className="p-6 border-b border-border bg-card/80 backdrop-blur-sm">
+          <div className="flex items-center gap-3">
+            <div className="bg-primary/10 p-3 rounded-2xl border border-primary/20 text-primary">
+              <Navigation className="w-6 h-6" />
             </div>
-            {/* Edit mode toggle */}
-            <button
-              onClick={() => setEditMode(e => !e)}
-              className={cn("flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border font-medium transition-colors",
-                editMode
-                  ? "bg-orange-500 text-white border-orange-500"
-                  : "bg-background text-muted-foreground border-border hover:bg-accent"
-              )}
-              title="Chế độ chỉnh sửa"
-            >
-              {editMode ? <Eye className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
-              {editMode ? "Xem" : "Sửa"}
-            </button>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                Hệ Thống Dẫn Đường
+              </h1>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Tìm đường đi tối ưu giữa các phòng bệnh viện
+              </p>
+            </div>
           </div>
-          {editMode && (
-            <div className="mt-3 p-3 bg-orange-50 dark:bg-orange-950/30 rounded-lg border border-orange-200 dark:border-orange-800 text-xs text-orange-700 dark:text-orange-400 space-y-1">
-              <p className="font-semibold">Chế độ chỉnh sửa đang bật</p>
-              <p>• <b>Kéo phòng</b> (hình chữ nhật) để di chuyển</p>
-              <p>• <b>Kéo góc xanh</b> (góc dưới phải) để resize</p>
-              <p>• <b>Kéo node cam</b> để di chuyển</p>
-              <p>• Nhấn <b>Copy JSON</b> ở dưới màn hình để lưu</p>
+        </div>
+
+        {/* CONTENT SCROLL AREA */}
+        <div className="p-6 flex-1 overflow-y-auto space-y-6">
+          
+          {/* INPUT FORM */}
+          <div className="space-y-4">
+            
+            {/* CURRENT LOCATION */}
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                  <MapPin className="w-4 h-4" /> Vị trí hiện tại
+                </span>
+                <span className="text-[10px] text-muted-foreground font-normal">Xuất phát</span>
+              </label>
+              <SearchableSelect
+                options={locationOptions}
+                value={startNodeId}
+                onChange={v => setStartNodeId(v)}
+                placeholder="Chọn phòng xuất phát..."
+                disabled={loadingMeta}
+              />
+            </div>
+
+            {/* DESTINATIONS LIST */}
+            <div className="space-y-3 pt-2 border-t border-border/60">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+                  <Building2 className="w-4 h-4" /> Các phòng cần đi
+                </label>
+                <span className="text-xs text-muted-foreground">({selectedDestinations.length} phòng)</span>
+              </div>
+
+              {selectedDestinations.map((destCode, idx) => (
+                <div key={idx} className="flex items-center gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                  <div className="w-6 h-6 rounded-full bg-rose-500/10 text-rose-600 font-bold text-xs flex items-center justify-center shrink-0 border border-rose-500/20">
+                    {idx + 1}
+                  </div>
+                  <div className="flex-1">
+                    <SearchableSelect
+                      options={destinationOptions}
+                      value={destCode}
+                      onChange={val => handleUpdateDestination(idx, val)}
+                      placeholder="Chọn loại phòng..."
+                      disabled={loadingMeta}
+                    />
+                  </div>
+                  {selectedDestinations.length > 1 && (
+                    <button
+                      onClick={() => handleRemoveDestination(idx)}
+                      className="p-2.5 hover:bg-destructive/10 text-muted-foreground hover:text-destructive rounded-xl transition-colors shrink-0 border border-transparent hover:border-destructive/20"
+                      title="Xóa điểm này"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+
+              {/* ADD DESTINATION BUTTON */}
+              <button
+                onClick={handleAddDestination}
+                className="w-full py-2.5 px-3 rounded-xl border border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary font-semibold text-xs transition-colors flex items-center justify-center gap-2"
+              >
+                <Plus className="w-4 h-4" /> Thêm điểm đến
+              </button>
+            </div>
+
+            {/* ACTION BUTTONS */}
+            <div className="pt-3 flex gap-3">
+              <button
+                onClick={handleFindRoute}
+                disabled={isSearching || !startNodeId || selectedDestinations.length === 0}
+                className="flex-1 bg-primary text-primary-foreground h-12 rounded-xl font-bold hover:bg-primary/90 flex items-center justify-center gap-2 transition-all shadow-md shadow-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSearching ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" /> Đang tính toán...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" /> TÌM ĐƯỜNG
+                  </>
+                )}
+              </button>
+
+              {routeResult && (
+                <button
+                  onClick={handleResetRoute}
+                  className="px-4 h-12 border border-border bg-background hover:bg-accent rounded-xl text-muted-foreground hover:text-foreground font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                  title="Xóa lộ trình"
+                >
+                  <X className="w-4 h-4" /> Xóa
+                </button>
+              )}
+            </div>
+
+            {/* ERROR MESSAGE DISPLAY */}
+            {errorMessage && (
+              <div className="p-4 bg-destructive/10 border border-destructive/20 text-destructive rounded-2xl text-xs font-medium flex items-start gap-2.5 animate-in fade-in duration-200">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div className="flex-1">{errorMessage}</div>
+              </div>
+            )}
+          </div>
+
+          {/* ROUTE RESULT PANEL */}
+          {routeResult && routeResult.success && (
+            <div className="mt-6 space-y-4 animate-in fade-in slide-in-from-bottom-3 duration-300">
+              <div className="p-4 bg-muted/40 rounded-2xl border border-border space-y-3">
+                <div className="flex items-center justify-between pb-3 border-b border-border">
+                  <span className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Kết Quả Lộ Trình
+                  </span>
+                  <span className="text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
+                    Tổng: {routeResult.totalCost} m
+                  </span>
+                </div>
+
+                {/* SELECTED ROOM SEQUENCE */}
+                <div className="space-y-2 pt-1">
+                  <p className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider">
+                    Thứ tự tham quan đề xuất:
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold px-2.5 py-1 rounded-lg border border-emerald-500/20">
+                      {routeResult.startLabel}
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+                    {routeResult.segments.map((seg, idx) => (
+                      <React.Fragment key={idx}>
+                        <span className="text-xs bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold px-2.5 py-1 rounded-lg border border-rose-500/20">
+                          {seg.toLabel}
+                        </span>
+                        {idx < routeResult.segments.length - 1 && (
+                          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </div>
+
+                {/* SEGMENT DETAILS */}
+                <div className="space-y-3 pt-3 border-t border-border/60">
+                  <p className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider">
+                    Chi tiết từng chặng:
+                  </p>
+                  <div className="space-y-2">
+                    {routeResult.segments.map((seg, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 bg-background/80 rounded-xl border border-border/70 text-xs flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-2 font-semibold text-foreground">
+                          <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center">
+                            {idx + 1}
+                          </span>
+                          <span>{seg.fromLabel}</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                          <span className="text-rose-600 dark:text-rose-400">{seg.toLabel}</span>
+                        </div>
+                        <span className="text-muted-foreground font-medium">{seg.cost} m</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>
 
-        {/* Form */}
-        <div className="p-6 flex-1 overflow-y-auto">
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-primary" /> Điểm bắt đầu
-              </label>
-              <Combobox options={allRoomNames} value={startRoom} onChange={v => { setStartRoom(v); setComputedPath(null); }} placeholder="Chọn phòng..." />
+        {/* FOOTER LEGEND */}
+        <div className="p-4 border-t border-border bg-card/80 backdrop-blur-sm text-center">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-full bg-emerald-500 border border-white" /> Xuất phát
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                <Navigation className="w-4 h-4 text-destructive" /> Điểm kết thúc
-              </label>
-              <Combobox options={allRoomNames} value={endRoom} onChange={v => { setEndRoom(v); setComputedPath(null); }} placeholder="Chọn phòng..." />
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-full bg-rose-500 border border-white" /> Điểm đến
             </div>
-            <div className="pt-2 flex gap-3">
-              <button className="flex-1 bg-primary text-primary-foreground h-11 rounded-md font-medium hover:bg-primary/90 flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-                onClick={handleFindRoute} disabled={!startRoom || !endRoom}>
-                <Search className="w-4 h-4" /> Tìm đường
-              </button>
-              <button className="w-11 h-11 border border-input bg-background flex items-center justify-center rounded-md hover:bg-accent transition-colors text-muted-foreground"
-                onClick={handleClear} title="Xóa">
-                <X className="w-4 h-4" />
-              </button>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3.5 h-1.5 bg-amber-400 rounded-full" /> Đường đi
             </div>
-
-            {computedPath?.error && (
-              <div className="p-4 mt-6 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg text-sm font-medium flex items-center gap-2">
-                <X className="w-4 h-4 shrink-0" />{computedPath.error}
-              </div>
-            )}
-
-            {computedPath && computedPath.path.length > 0 && (
-              <div className="mt-8 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                <h3 className="font-semibold text-foreground flex items-center gap-2 border-b border-border pb-3">
-                  <Navigation className="w-4 h-4 text-primary" /> Lộ trình
-                </h3>
-                <div className="bg-muted/40 rounded-xl p-5 border border-border/50">
-                  <div className="text-sm font-medium text-foreground mb-6 bg-background px-3 py-2 rounded-md border border-border inline-flex items-center gap-2 shadow-sm">
-                    Khoảng cách ước tính: <span className="text-primary font-bold">{(computedPath.distance * 0.1).toFixed(0)} mét</span>
-                  </div>
-                  <div className="relative border-l-2 border-border/70 ml-3 pl-6 space-y-7 py-2">
-                    {computedPath.path.map((step, idx) => {
-                      const isRoom = rooms.some(r => r.id === step);
-                      const isStart = idx === 0, isEnd = idx === computedPath.path.length - 1;
-                      return (
-                        <div key={`${step}-${idx}`} className="relative">
-                          <div className={cn("absolute -left-[35px] top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center shadow-sm border-2 border-card",
-                            isStart ? "bg-primary text-primary-foreground" : isEnd ? "bg-destructive text-destructive-foreground" : "bg-yellow-400 text-yellow-900")}>
-                            {isStart || isEnd ? <Building2 className="w-3 h-3" /> : <div className="w-1.5 h-1.5 rounded-full bg-yellow-900" />}
-                          </div>
-                          <div className={cn("text-sm", isRoom ? "font-bold text-foreground" : "text-muted-foreground")}>{step}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
+            <div className="flex items-center gap-1.5">
+              <div className="w-3.5 h-1.5 border border-dashed border-sky-400" /> Graph Debug
+            </div>
           </div>
         </div>
 
-        {/* Legend */}
-        <div className="p-4 border-t border-border bg-card">
-          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-muted-foreground justify-center">
-            <div className="flex items-center gap-2"><div className="w-4 h-1.5 bg-[#22c55e] rounded-full opacity-50" /> Hành lang</div>
-            <div className="flex items-center gap-2"><div className="w-4 h-1.5 bg-[#facc15] rounded-full" /> Đường đi</div>
-            <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full border-[1.5px] border-[#22c55e] bg-white" /> Node</div>
-          </div>
-        </div>
       </div>
     </div>
   );
